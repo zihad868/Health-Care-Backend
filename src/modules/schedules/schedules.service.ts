@@ -186,3 +186,4 @@ export const checkAvailability = async (doctorId: string, date?: string) => {
   }
   return getDoctorAvailability(doctorId, date);
 };
+

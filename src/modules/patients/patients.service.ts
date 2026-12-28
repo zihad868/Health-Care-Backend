@@ -232,3 +232,4 @@ export const getPatientPayments = async (id: string, actor: AuthUser) => {
     orderBy: { paidAt: 'desc' },
   });
 };
+

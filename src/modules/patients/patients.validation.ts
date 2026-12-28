@@ -29,3 +29,4 @@ export const updatePatientSchema = z.object({
     medicalHistory: z.string().optional().nullable(),
   }),
 });
+

@@ -8,3 +8,4 @@ export const checkInSchema = z.object({
     branchId: z.string().uuid(),
   }),
 });
+

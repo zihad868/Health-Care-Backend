@@ -25,3 +25,4 @@ router.get('/invoice/:invoiceId', paymentsController.getPaymentsByInvoice);
 router.get('/:id', paymentsController.getPaymentById);
 
 export const paymentRoutes = router;
+

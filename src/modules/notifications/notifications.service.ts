@@ -80,3 +80,4 @@ export const deleteNotification = async (id: string, userId: string) => {
   }
   await prisma.notification.delete({ where: { id } });
 };
+

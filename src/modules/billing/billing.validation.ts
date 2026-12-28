@@ -26,3 +26,4 @@ export const applyDiscountSchema = z.object({
     discountReason: z.string().min(2),
   }),
 });
+

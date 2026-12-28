@@ -32,3 +32,4 @@ router.delete(
 );
 
 export const scheduleRoutes = router;
+

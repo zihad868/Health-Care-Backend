@@ -61,3 +61,4 @@ router.patch(
 );
 
 export const laboratoryRoutes = router;
+

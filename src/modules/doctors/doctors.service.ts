@@ -239,3 +239,4 @@ export const getDoctorAvailability = async (id: string, dateStr?: string) => {
     bookedSlots: bookedAppointments,
   };
 };
+

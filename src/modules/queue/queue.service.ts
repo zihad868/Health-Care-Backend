@@ -265,3 +265,4 @@ export const getDoctorQueue = async (doctorId: string) => {
     orderBy: { serialNumber: 'asc' },
   });
 };
+

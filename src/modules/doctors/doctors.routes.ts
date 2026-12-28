@@ -34,3 +34,4 @@ router.get('/:id/appointments', doctorsController.getDoctorAppointments);
 router.get('/:id/availability', doctorsController.getDoctorAvailability);
 
 export const doctorRoutes = router;
+

@@ -18,3 +18,4 @@ export const updateUser = asyncHandler(async (req: Request, res: Response) => {
   const result = await usersService.updateUser(req.params.id, req.body, req.user!);
   sendResponse(res, httpStatus.OK, 'User updated successfully', result);
 });
+

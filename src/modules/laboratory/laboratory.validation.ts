@@ -62,3 +62,4 @@ export const updateResultSchema = z.object({
     remarks: z.string().optional(),
   }),
 });
+

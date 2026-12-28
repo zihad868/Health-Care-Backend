@@ -43,3 +43,4 @@ export const downloadReport = asyncHandler(async (req: Request, res: Response) =
     results: report.testOrder.testResults,
   });
 });
+

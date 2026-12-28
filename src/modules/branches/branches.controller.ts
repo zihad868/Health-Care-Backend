@@ -33,3 +33,4 @@ export const getBranchStats = asyncHandler(async (req: Request, res: Response) =
   const result = await branchesService.getBranchStats(req.params.id, req.user!);
   sendResponse(res, httpStatus.OK, 'Branch statistics fetched successfully', result);
 });
+

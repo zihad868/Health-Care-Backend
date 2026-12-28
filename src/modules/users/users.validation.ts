@@ -28,3 +28,4 @@ export const updateUserSchema = z.object({
     status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED']).optional(),
   }),
 });
+

@@ -36,3 +36,4 @@ export const checkAvailability = asyncHandler(async (req: Request, res: Response
   );
   sendResponse(res, httpStatus.OK, 'Availability fetched successfully', result);
 });
+

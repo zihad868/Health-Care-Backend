@@ -19,3 +19,4 @@ export const updateBranchSchema = z.object({
     status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
   }),
 });
+

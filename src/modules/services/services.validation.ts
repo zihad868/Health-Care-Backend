@@ -23,3 +23,4 @@ export const updateServiceSchema = z.object({
     isActive: z.boolean().optional(),
   }),
 });
+

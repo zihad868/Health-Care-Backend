@@ -31,3 +31,4 @@ export const deleteNotification = asyncHandler(async (req: Request, res: Respons
   await notificationsService.deleteNotification(req.params.id, req.user!.id);
   sendResponse(res, httpStatus.OK, 'Notification deleted');
 });
+

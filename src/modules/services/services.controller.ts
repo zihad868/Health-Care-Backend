@@ -28,3 +28,4 @@ export const deleteService = asyncHandler(async (req: Request, res: Response) =>
   await servicesService.deleteService(req.params.id);
   sendResponse(res, httpStatus.OK, 'Service deleted successfully');
 });
+

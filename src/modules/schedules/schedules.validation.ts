@@ -28,3 +28,4 @@ export const updateScheduleSchema = z.object({
     notes: z.string().optional(),
   }),
 });
+

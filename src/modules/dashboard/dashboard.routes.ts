@@ -20,3 +20,4 @@ router.get('/revenue', dashboardController.getRevenue);
 router.get('/branch-performance', dashboardController.getBranchPerformance);
 
 export const dashboardRoutes = router;
+

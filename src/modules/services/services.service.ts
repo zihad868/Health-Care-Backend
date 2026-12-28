@@ -85,3 +85,4 @@ export const deleteService = async (id: string) => {
     data: { deletedAt: new Date(), isActive: false },
   });
 };
+

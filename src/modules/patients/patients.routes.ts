@@ -45,3 +45,4 @@ router.get('/:id/reports', patientsController.getPatientReports);
 router.get('/:id/payments', patientsController.getPatientPayments);
 
 export const patientRoutes = router;
+

@@ -139,3 +139,4 @@ export const getBranchStats = async (id: string, actor: AuthUser) => {
     outstandingAmount: revenueAgg._sum.dueAmount ?? 0,
   };
 };
+

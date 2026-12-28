@@ -24,3 +24,4 @@ export const updateDoctorSchema = z.object({
     bio: z.string().optional(),
   }),
 });
+

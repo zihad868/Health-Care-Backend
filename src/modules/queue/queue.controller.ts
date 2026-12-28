@@ -48,3 +48,4 @@ export const getDoctorQueue = asyncHandler(async (req: Request, res: Response) =
   const result = await queueService.getDoctorQueue(req.params.doctorId);
   sendResponse(res, httpStatus.OK, 'Doctor queue fetched successfully', result);
 });
+

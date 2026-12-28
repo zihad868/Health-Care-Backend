@@ -31,3 +31,4 @@ export const getDhakaDateOnly = (utcDate: Date): Date => {
   const dhaka = toDhakaTime(utcDate);
   return new Date(Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), dhaka.getUTCDate()));
 };
+

@@ -32,3 +32,4 @@ router.post(
 router.get('/:id/receipt', billingController.getReceipt);
 
 export const billingRoutes = router;
+

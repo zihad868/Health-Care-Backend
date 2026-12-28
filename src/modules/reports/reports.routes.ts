@@ -32,3 +32,4 @@ router.post(
 router.get('/:id/download', reportsController.downloadReport);
 
 export const reportRoutes = router;
+

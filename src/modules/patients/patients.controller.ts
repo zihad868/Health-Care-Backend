@@ -43,3 +43,4 @@ export const getPatientPayments = asyncHandler(async (req: Request, res: Respons
   const result = await patientsService.getPatientPayments(req.params.id, req.user!);
   sendResponse(res, httpStatus.OK, 'Patient payments fetched successfully', result);
 });
+

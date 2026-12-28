@@ -43,3 +43,4 @@ export const approveRefund = asyncHandler(async (req: Request, res: Response) =>
   const result = await paymentsService.approveRefund(req.params.id, req.user!);
   sendResponse(res, httpStatus.OK, 'Refund approved successfully', result);
 });
+

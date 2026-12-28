@@ -7,3 +7,4 @@ export const createReportSchema = z.object({
     filePath: z.string().optional(),
   }),
 });
+

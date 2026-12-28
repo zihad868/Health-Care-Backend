@@ -14,3 +14,4 @@ export const parsePagination = (query: Record<string, unknown>) => {
 
   return { page, limit, skip, sortBy, sortOrder };
 };
+

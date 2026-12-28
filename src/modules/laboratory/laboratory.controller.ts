@@ -58,3 +58,4 @@ export const updateResult = asyncHandler(async (req: Request, res: Response) => 
   const result = await labService.updateTestResult(req.params.id, req.body, req.user!);
   sendResponse(res, httpStatus.OK, 'Test result updated successfully', result);
 });
+

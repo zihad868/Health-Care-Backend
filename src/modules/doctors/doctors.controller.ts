@@ -46,3 +46,4 @@ export const getDoctorAvailability = asyncHandler(async (req: Request, res: Resp
   );
   sendResponse(res, httpStatus.OK, 'Doctor availability fetched successfully', result);
 });
+

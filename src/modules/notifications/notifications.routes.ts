@@ -13,3 +13,4 @@ router.patch('/:id/read', notificationsController.markAsRead);
 router.delete('/:id', notificationsController.deleteNotification);
 
 export const notificationRoutes = router;
+

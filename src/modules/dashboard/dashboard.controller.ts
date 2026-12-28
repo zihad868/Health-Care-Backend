@@ -50,3 +50,4 @@ export const getBranchPerformance = asyncHandler(async (_req: Request, res: Resp
   const result = await dashboardService.getBranchPerformance();
   sendResponse(res, httpStatus.OK, 'Branch performance fetched', result);
 });
+
