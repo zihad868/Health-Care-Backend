@@ -1,7 +1,5 @@
-// datasource and generator setup
-
 datasource db {
-  provider = "mongodb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -9,106 +7,599 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// ---------------------------------------------------------
-//  ENUMS
-// ---------------------------------------------------------
+// =========================================================
+// ENUMS
+// =========================================================
 
 enum UserRole {
-  STUDENT
-  BROKER
-  PARTNER
-  ADMIN
   SUPER_ADMIN
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+  LAB_TECHNICIAN
+  ACCOUNTANT
+  PATIENT
 }
 
 enum UserStatus {
   ACTIVE
   INACTIVE
+  SUSPENDED
 }
 
-// ---------------------------------------------------------
-//  MODEL
-// ---------------------------------------------------------
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum DoctorStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+enum DayOfWeek {
+  SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  RESCHEDULED
+}
+
+enum QueueStatus {
+  WAITING
+  CALLED
+  IN_CONSULTATION
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum TestOrderStatus {
+  CREATED
+  SAMPLE_COLLECTED
+  PROCESSING
+  RESULT_ENTERED
+  REVIEW
+  APPROVED
+  DELIVERED
+  CANCELLED
+}
+
+enum SampleStatus {
+  PENDING
+  COLLECTED
+  IN_TRANSIT
+  RECEIVED
+  REJECTED
+  PROCESSED
+}
+
+enum ReportStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  DELIVERED
+  AMENDED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  MOBILE_BANKING
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSED
+}
+
+enum NotificationType {
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_CANCELLED
+  SCHEDULE_CHANGED
+  QUEUE_UPDATED
+  REPORT_APPROVED
+  REPORT_DELIVERED
+  PAYMENT_CONFIRMED
+  SYSTEM
+}
+
+// =========================================================
+// MODELS
+// =========================================================
+
+model Role {
+  id          String   @id @default(uuid())
+  name        UserRole @unique
+  description String?
+  permissions Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+model Branch {
+  id        String       @id @default(uuid())
+  name      String
+  code      String       @unique
+  address   String
+  phone     String
+  email     String?
+  status    BranchStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  deletedAt DateTime?
+
+  users         User[]
+  doctors       Doctor[]
+  appointments  Appointment[]
+  queueTokens   QueueToken[]
+  services      Service[]
+  testOrders    TestOrder[]
+  invoices      Invoice[]
+  auditLogs     AuditLog[]
+  doctorSchedules DoctorSchedule[]
+
+  @@index([status])
+  @@map("branches")
+}
 
 model User {
-  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  id           String     @id @default(uuid())
   firstName    String
-  lastName     String?
-  phoneNumber  String?
+  lastName     String
   email        String     @unique
+  phone        String?
   password     String
-  role         UserRole   @default(STUDENT)
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  roleName     UserRole
+  branchId     String?
+  branch       Branch?    @relation(fields: [branchId], references: [id])
   status       UserStatus @default(ACTIVE)
   profileImage String?
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
 
-  otp       String?
-  otpExpiry DateTime?
+  refreshTokens RefreshToken[]
+  patient       Patient?
+  doctor        Doctor?
+  notifications Notification[]
+  auditLogs     AuditLog[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  brokers   Broker?
-  partners  Partner?
-  students  Student?
-  admins    Admin?
-
+  @@index([roleName])
+  @@index([branchId])
+  @@index([status])
   @@map("users")
 }
 
-model Broker {
-  id String @id @default(auto()) @map("_id") @db.ObjectId
+model RefreshToken {
+  id        String    @id @default(uuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  replacedByToken String?
+  createdAt DateTime  @default(now())
 
-  email String @unique
-  user  User   @relation(fields: [email], references: [email])
-
-  agency        String?
-  licenseNumber String?
-  webHostedUrl  String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("brokers")
+  @@index([userId])
+  @@map("refresh_tokens")
 }
 
-model Partner {
-  id    String @id @default(auto()) @map("_id") @db.ObjectId
-  email String @unique
-  user  User   @relation(fields: [email], references: [email])
+model Patient {
+  id                 String    @id @default(uuid())
+  registrationNumber String    @unique
+  userId             String?   @unique
+  user               User?     @relation(fields: [userId], references: [id])
+  firstName          String
+  lastName           String
+  phone              String
+  email              String?
+  dateOfBirth        DateTime
+  gender             Gender
+  bloodGroup         String?
+  address            String?
+  emergencyContact   String?
+  allergies          String?
+  medicalHistory     String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
 
-  companyName    String?
-  companyAddress String?
+  appointments   Appointment[]
+  queueTokens    QueueToken[]
+  testOrders     TestOrder[]
+  medicalReports MedicalReport[]
+  invoices       Invoice[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("partners")
+  @@unique([phone, dateOfBirth])
+  @@index([phone])
+  @@index([firstName, lastName])
+  @@map("patients")
 }
 
-model Student {
-  id        String @id @default(auto()) @map("_id") @db.ObjectId
-  studentId String @unique
+model Doctor {
+  id              String       @id @default(uuid())
+  userId          String       @unique
+  user            User         @relation(fields: [userId], references: [id])
+  branchId        String
+  branch          Branch       @relation(fields: [branchId], references: [id])
+  specialization  String
+  qualification   String?
+  licenseNumber   String       @unique
+  consultationFee Decimal      @db.Decimal(12, 2)
+  avgConsultMinutes Int        @default(15)
+  status          DoctorStatus @default(ACTIVE)
+  bio             String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
 
-  email String @unique
-  user  User   @relation(fields: [email], references: [email])
+  schedules    DoctorSchedule[]
+  appointments Appointment[]
+  queueTokens  QueueToken[]
 
-  discordUsername String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("students")
+  @@index([branchId])
+  @@index([specialization])
+  @@index([status])
+  @@map("doctors")
 }
 
-model Admin {
-  id String @id @default(auto()) @map("_id") @db.ObjectId
+model DoctorSchedule {
+  id            String     @id @default(uuid())
+  doctorId      String
+  doctor        Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  branchId      String
+  branch        Branch     @relation(fields: [branchId], references: [id])
+  dayOfWeek     DayOfWeek?
+  exceptionDate DateTime?  @db.Date
+  isUnavailable Boolean    @default(false)
+  startTime     String     // HH:mm in Asia/Dhaka
+  endTime       String     // HH:mm in Asia/Dhaka
+  slotDuration  Int        @default(15)
+  isActive      Boolean    @default(true)
+  notes         String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
-  email String @unique
-  user  User   @relation(fields: [email], references: [email])
+  @@index([doctorId, dayOfWeek])
+  @@index([doctorId, exceptionDate])
+  @@map("doctor_schedules")
+}
 
-  adminId String @unique
+model Appointment {
+  id                 String            @id @default(uuid())
+  appointmentNumber  String            @unique
+  patientId          String
+  patient            Patient           @relation(fields: [patientId], references: [id])
+  doctorId           String
+  doctor             Doctor            @relation(fields: [doctorId], references: [id])
+  branchId           String
+  branch             Branch            @relation(fields: [branchId], references: [id])
+  scheduledStart     DateTime
+  scheduledEnd       DateTime
+  status             AppointmentStatus @default(PENDING)
+  reason             String?
+  consultationNotes  String?
+  cancellationReason String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  deletedAt          DateTime?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  queueToken QueueToken?
+  invoices   Invoice[]
 
-  @@map("admins")
+  @@index([doctorId, scheduledStart, scheduledEnd])
+  @@index([patientId])
+  @@index([branchId])
+  @@index([status])
+  @@map("appointments")
+}
+
+model QueueToken {
+  id            String      @id @default(uuid())
+  tokenNumber   String
+  serialNumber  Int
+  serviceDate   DateTime    @db.Date
+  appointmentId String?     @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  patientId     String
+  patient       Patient     @relation(fields: [patientId], references: [id])
+  doctorId      String
+  doctor        Doctor      @relation(fields: [doctorId], references: [id])
+  branchId      String
+  branch        Branch      @relation(fields: [branchId], references: [id])
+  status        QueueStatus @default(WAITING)
+  calledAt      DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([doctorId, branchId, serviceDate, serialNumber])
+  @@index([branchId, serviceDate, status])
+  @@index([patientId])
+  @@map("queue_tokens")
+}
+
+model Service {
+  id                      String   @id @default(uuid())
+  name                    String
+  code                    String   @unique
+  category                String
+  description             String?
+  price                   Decimal  @db.Decimal(12, 2)
+  estimatedCompletionMins Int      @default(60)
+  branchId                String?
+  branch                  Branch?  @relation(fields: [branchId], references: [id])
+  isActive                Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  deletedAt               DateTime?
+
+  testOrders   TestOrder[]
+  invoiceItems InvoiceItem[]
+
+  @@index([category])
+  @@index([branchId])
+  @@index([isActive])
+  @@map("services")
+}
+
+model TestOrder {
+  id               String          @id @default(uuid())
+  orderNumber      String          @unique
+  patientId        String
+  patient          Patient         @relation(fields: [patientId], references: [id])
+  serviceId        String
+  service          Service         @relation(fields: [serviceId], references: [id])
+  branchId         String
+  branch           Branch          @relation(fields: [branchId], references: [id])
+  assignedTechId   String?
+  orderedByDoctorId String?
+  status           TestOrderStatus @default(CREATED)
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  samples       Sample[]
+  testResults   TestResult[]
+  medicalReport MedicalReport?
+
+  @@index([patientId])
+  @@index([branchId])
+  @@index([status])
+  @@map("test_orders")
+}
+
+model Sample {
+  id          String       @id @default(uuid())
+  sampleCode  String       @unique
+  testOrderId String
+  testOrder   TestOrder    @relation(fields: [testOrderId], references: [id], onDelete: Cascade)
+  sampleType  String
+  collectedBy String?
+  collectedAt DateTime?
+  status      SampleStatus @default(PENDING)
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([testOrderId])
+  @@index([status])
+  @@map("samples")
+}
+
+model TestResult {
+  id             String    @id @default(uuid())
+  testOrderId    String
+  testOrder      TestOrder @relation(fields: [testOrderId], references: [id], onDelete: Cascade)
+  parameterName  String
+  value          String
+  unit           String?
+  referenceRange String?
+  isAbnormal     Boolean   @default(false)
+  enteredBy      String
+  reviewedBy     String?
+  approvedBy     String?
+  approvedAt     DateTime?
+  remarks        String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([testOrderId])
+  @@map("test_results")
+}
+
+model MedicalReport {
+  id              String       @id @default(uuid())
+  reportNumber    String       @unique
+  testOrderId     String       @unique
+  testOrder       TestOrder    @relation(fields: [testOrderId], references: [id])
+  patientId       String
+  patient         Patient      @relation(fields: [patientId], references: [id])
+  version         Int          @default(1)
+  previousVersions Json?
+  summary         String?
+  filePath        String?
+  status          ReportStatus @default(DRAFT)
+  approvedBy      String?
+  approvedAt      DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([patientId])
+  @@index([status])
+  @@map("medical_reports")
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  invoiceNumber  String        @unique
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  appointmentId  String?
+  appointment    Appointment?  @relation(fields: [appointmentId], references: [id])
+  branchId       String
+  branch         Branch        @relation(fields: [branchId], references: [id])
+  subtotal       Decimal       @db.Decimal(12, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(12, 2)
+  discountReason String?
+  totalAmount    Decimal       @db.Decimal(12, 2)
+  paidAmount     Decimal       @default(0) @db.Decimal(12, 2)
+  dueAmount      Decimal       @db.Decimal(12, 2)
+  status         InvoiceStatus @default(UNPAID)
+  createdBy      String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  items    InvoiceItem[]
+  payments Payment[]
+  refunds  Refund[]
+
+  @@index([patientId])
+  @@index([branchId])
+  @@index([status])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  serviceId   String?
+  service     Service? @relation(fields: [serviceId], references: [id])
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  totalPrice  Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  paymentNumber  String        @unique
+  invoiceId      String
+  invoice        Invoice       @relation(fields: [invoiceId], references: [id])
+  amount         Decimal       @db.Decimal(12, 2)
+  method         PaymentMethod
+  status         PaymentStatus @default(CONFIRMED)
+  reference      String?
+  idempotencyKey String        @unique
+  receivedBy     String
+  paidAt         DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  refunds Refund[]
+
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+model Refund {
+  id          String       @id @default(uuid())
+  refundNumber String      @unique
+  invoiceId   String
+  invoice     Invoice      @relation(fields: [invoiceId], references: [id])
+  paymentId   String
+  payment     Payment      @relation(fields: [paymentId], references: [id])
+  amount      Decimal      @db.Decimal(12, 2)
+  reason      String
+  status      RefundStatus @default(PENDING)
+  requestedBy String
+  approvedBy  String?
+  approvedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([invoiceId])
+  @@index([status])
+  @@map("refunds")
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  title      String
+  message    String
+  metadata   Json?
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  retryCount Int              @default(0)
+  delivered  Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id])
+  action        String
+  entityType    String
+  entityId      String
+  branchId      String?
+  branch        Branch?  @relation(fields: [branchId], references: [id])
+  metadata      Json?
+  correlationId String?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([branchId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }

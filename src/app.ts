@@ -1,58 +1,96 @@
-import express, { Application, NextFunction, Request, Response } from "express";
-import httpStatus from "http-status";
-import cors from "cors";
-import cookieParser from "cookie-parser";
-import path from "path";
-import bodyParser from "body-parser";
-import router from "./app/routes";
-import GlobalErrorHandler from "./app/middlewares/globalErrorHandler";
+import express, { Request, Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import crypto from 'crypto';
+import pinoHttp from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
+import httpStatus from 'http-status';
 
-const app: Application = express();
+import { env } from './config/env';
+import { logger } from './utils/logger';
+import { swaggerSpec } from './config/swagger';
+import { globalRateLimiter } from './middlewares/rateLimit.middleware';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 
-export const corsOptions = {
-  origin: [
-    "http://localhost:3000",
-    "http://localhost:3001",
-  ],
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true,
-};
+import { authRoutes } from './modules/auth/auth.routes';
+import { userRoutes } from './modules/users/users.routes';
+import { branchRoutes } from './modules/branches/branches.routes';
+import { patientRoutes } from './modules/patients/patients.routes';
+import { doctorRoutes } from './modules/doctors/doctors.routes';
+import { scheduleRoutes } from './modules/schedules/schedules.routes';
+import { appointmentRoutes } from './modules/appointments/appointments.routes';
+import { queueRoutes } from './modules/queue/queue.routes';
+import { serviceRoutes } from './modules/services/services.routes';
+import { laboratoryRoutes } from './modules/laboratory/laboratory.routes';
+import { reportRoutes } from './modules/reports/reports.routes';
+import { billingRoutes } from './modules/billing/billing.routes';
+import { paymentRoutes } from './modules/payments/payments.routes';
+import { refundRoutes } from './modules/payments/refunds.routes';
+import { notificationRoutes } from './modules/notifications/notifications.routes';
+import { auditRoutes } from './modules/audit/audit.routes';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 
-// Middleware setup
-app.use(cors(corsOptions));
+const app = express();
+
+// Security & Parsing Middlewares
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.FRONTEND_URL,
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(express.json());
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(express.static("public"));
+app.use(globalRateLimiter);
 
-// Route handler for the root endpoint
-app.get("/", (req: Request, res: Response) => {
-  res.send({
-    message: "How's Project API",
-  });
+// Correlation ID & Request Logging
+app.use((req, _res, next) => {
+  req.correlationId = (req.headers['x-correlation-id'] as string) || crypto.randomUUID();
+  next();
 });
+app.use(pinoHttp({ logger }));
 
-// app.use("/uploads", express.static(path.join("/var/www/uploads")));
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads'))); // Serve static files from the "uploads" directory
+// Swagger Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// Setup API routes
-app.use("/api/v1", router);
-
-// Error handling middleware
-app.use(GlobalErrorHandler);
-
-// 404 Not Found handler
-app.use((req: Request, res: Response, next: NextFunction) => {
-  res.status(httpStatus.NOT_FOUND).json({
-    success: false,
-    message: "API NOT FOUND!",
-    error: {
-      path: req.originalUrl,
-      message: "Your requested path is not found!",
+// Health Check
+app.get('/api/v1/health', (_req: Request, res: Response) => {
+  res.status(httpStatus.OK).json({
+    success: true,
+    message: 'Healthcare Management API is healthy',
+    data: {
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+      environment: env.NODE_ENV,
     },
+    meta: null,
   });
 });
+
+// API v1 Routes
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/branches', branchRoutes);
+app.use('/api/v1/patients', patientRoutes);
+app.use('/api/v1/doctors', doctorRoutes);
+app.use('/api/v1/schedules', scheduleRoutes);
+app.use('/api/v1/appointments', appointmentRoutes);
+app.use('/api/v1/queue', queueRoutes);
+app.use('/api/v1/services', serviceRoutes);
+app.use('/api/v1/laboratory', laboratoryRoutes);
+app.use('/api/v1/reports', reportRoutes);
+app.use('/api/v1/invoices', billingRoutes);
+app.use('/api/v1/payments', paymentRoutes);
+app.use('/api/v1/refunds', refundRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/audit-logs', auditRoutes);
+app.use('/api/v1/dashboard', dashboardRoutes);
+
+// 404 & Global Error Handler
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
